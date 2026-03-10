@@ -1,0 +1,12 @@
+# Nova Icon Placeholder
+
+This is a placeholder file for the marketplace icon.
+
+To generate a proper PNG icon:
+1. Open `nova-icon.svg` in a vector graphics editor (e.g., Inkscape, Illustrator, Figma)
+2. Export as 256x256 PNG
+3. Replace this file with the generated PNG
+
+Alternatively, you can use online tools to convert SVG to PNG.
+
+The SVG icon is located at: `media/nova-icon.svg`

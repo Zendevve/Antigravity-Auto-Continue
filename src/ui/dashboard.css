@@ -1,0 +1,538 @@
+/**
+ * Nova Dashboard Styles
+ *
+ * Uses VS Code CSS variables for theming support
+ */
+
+/* Base variables from VS Code */
+:root {
+  --vscode-font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif);
+  --vscode-font-size: var(--vscode-font-size, 13px);
+  --vscode-editor-background: var(--vscode-editor-background, #1e1e1e);
+  --vscode-editor-foreground: var(--vscode-editor-foreground, #d4d4d4);
+  --vscode-editorWidget-background: var(--vscode-editorWidget-background, #252526);
+  --vscode-editorWidget-foreground: var(--vscode-editorWidget-foreground, #cccccc);
+  --vscode-progressBar-background: var(--vscode-progressBar-background, #0e70c0);
+  --vscode-button-background: var(--vscode-button-background, #0e639c);
+  --vscode-button-foreground: var(--vscode-button-foreground, #ffffff);
+  --vscode-button-hoverBackground: var(--vscode-button-hoverBackground, #1177bb);
+  --vscode-badge-background: var(--vscode-badge-background, #c4314b);
+  --vscode-badge-foreground: var(--vscode-badge-foreground, #ffffff);
+  --vscode-errorForeground: var(--vscode-errorForeground, #f14c4c);
+  --vscode-warningForeground: var(--vscode-warningForeground, #cca700);
+  --vscode-activityBar-background: var(--vscode-activityBar-background, #333333);
+  --vscode-activityBar-foreground: var(--vscode-activityBar-foreground, #ffffff);
+  --vscode-sideBar-background: var(--vscode-sideBar-background, #252526);
+  --vscode-list-activeSelectionBackground: var(--vscode-list-activeSelectionBackground, #094771);
+  --vscode-list-hoverBackground: var(--vscode-list-hoverBackground, #2a2d2e);
+
+  /* Nova-specific colors */
+  --nova-green: #4ec9b0;
+  --nova-blue: #0078d4;
+  --nova-purple: #a855f7;
+  --nova-orange: #ff8c00;
+  --nova-red: #f14c4c;
+  --nova-gray: #808080;
+}
+
+/* Reset and base */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  color: var(--vscode-editor-foreground);
+  background-color: var(--vscode-sideBar-background);
+  line-height: 1.4;
+  padding: 12px;
+  overflow-x: hidden;
+}
+
+/* Dashboard container */
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Connection Header */
+.connection-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background-color: var(--vscode-editorWidget-background);
+  border-radius: 6px;
+}
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.connection-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  transition: background-color 0.3s ease;
+}
+
+.connection-dot.connected {
+  background-color: var(--nova-green);
+  box-shadow: 0 0 6px var(--nova-green);
+}
+
+.connection-dot.disconnected {
+  background-color: var(--nova-red);
+}
+
+.connection-dot.loop_paused,
+.connection-dot.quota_paused {
+  background-color: var(--nova-orange);
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.connection-text {
+  font-weight: 500;
+}
+
+.connection-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--vscode-editorWidget-foreground);
+}
+
+.separator {
+  color: var(--nova-gray);
+}
+
+/* 2x2 Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.stat-card {
+  background-color: var(--vscode-editorWidget-background);
+  border-radius: 6px;
+  padding: 12px;
+  text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.stat-icon {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--vscode-activityBar-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--vscode-editorWidget-foreground);
+  margin-top: 4px;
+}
+
+/* Loop Alert Banner */
+.loop-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background-color: rgba(255, 140, 0, 0.15);
+  border: 1px solid var(--nova-orange);
+  border-radius: 6px;
+  animation: slideIn 0.3s ease;
+}
+
+.loop-alert.hidden {
+  display: none;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.alert-icon {
+  font-size: 18px;
+}
+
+.alert-message {
+  flex: 1;
+  font-size: 13px;
+  color: var(--nova-orange);
+}
+
+.alert-dismiss {
+  background: none;
+  border: none;
+  color: var(--nova-orange);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0 4px;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.alert-dismiss:hover {
+  opacity: 1;
+}
+
+/* Quota Section */
+.quota-section {
+  background-color: var(--vscode-editorWidget-background);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.quota-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.quota-title {
+  font-weight: 500;
+}
+
+.quota-value {
+  font-size: 12px;
+  color: var(--vscode-editorWidget-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.quota-gauge {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  margin: 0 auto;
+}
+
+.quota-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(0deg);
+}
+
+.quota-progress {
+  transition: stroke-dashoffset 0.5s ease;
+}
+
+.quota-percentage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Control Buttons */
+.control-section {
+  display: flex;
+  gap: 8px;
+}
+
+.control-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.control-btn.primary {
+  background-color: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.control-btn.primary:hover:not(:disabled) {
+  background-color: var(--vscode-button-hoverBackground);
+}
+
+.control-btn.secondary {
+  background-color: var(--vscode-editorWidget-background);
+  color: var(--vscode-editorWidget-foreground);
+  border: 1px solid var(--nova-gray);
+}
+
+.control-btn.secondary:hover:not(:disabled) {
+  background-color: var(--vscode-list-hoverBackground);
+}
+
+.control-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.control-btn.active {
+  background-color: var(--nova-green);
+  color: #1e1e1e;
+}
+
+/* Activity Section */
+.activity-section {
+  background-color: var(--vscode-editorWidget-background);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.section-header h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vscode-activityBar-foreground);
+}
+
+.activity-count {
+  background-color: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.activity-feed {
+  max-height: 200px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.activity-feed::-webkit-scrollbar {
+  width: 6px;
+}
+
+.activity-feed::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.activity-feed::-webkit-scrollbar-thumb {
+  background: var(--nova-gray);
+  border-radius: 3px;
+}
+
+.activity-empty {
+  text-align: center;
+  color: var(--nova-gray);
+  font-size: 12px;
+  padding: 20px;
+}
+
+.activity-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  background-color: var(--vscode-sideBar-background);
+  border-radius: 4px;
+  font-size: 12px;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.activity-entry.click {
+  border-left: 3px solid var(--nova-green);
+}
+
+.activity-entry.block {
+  border-left: 3px solid var(--nova-red);
+}
+
+.activity-entry.loop {
+  border-left: 3px solid var(--nova-orange);
+}
+
+.activity-entry.quota {
+  border-left: 3px solid var(--nova-purple);
+}
+
+.activity-entry.injection {
+  border-left: 3px solid var(--nova-blue);
+}
+
+.activity-entry.error {
+  border-left: 3px solid var(--nova-red);
+}
+
+.activity-entry.info {
+  border-left: 3px solid var(--nova-gray);
+}
+
+.activity-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.activity-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-message {
+  word-wrap: break-word;
+}
+
+.activity-target {
+  font-size: 11px;
+  color: var(--nova-gray);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-time {
+  font-size: 10px;
+  color: var(--nova-gray);
+  flex-shrink: 0;
+}
+
+/* Safety Section */
+.safety-section {
+  background-color: var(--vscode-editorWidget-background);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.safety-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.safety-stat {
+  text-align: center;
+}
+
+.safety-value {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.safety-value.passed {
+  color: var(--nova-green);
+}
+
+.safety-value.failed {
+  color: var(--nova-red);
+}
+
+.safety-value.blocked {
+  color: var(--nova-orange);
+}
+
+.safety-label {
+  font-size: 10px;
+  color: var(--vscode-editorWidget-foreground);
+  display: block;
+  margin-top: 2px;
+}
+
+/* Mode Indicator */
+.mode-indicator {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background-color: var(--vscode-editorWidget-background);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.mode-label {
+  color: var(--vscode-editorWidget-foreground);
+}
+
+.mode-value {
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 4px;
+  background-color: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+}
+
+.mode-value.OFF {
+  background-color: var(--nova-gray);
+}
+
+.mode-value.ON {
+  background-color: var(--nova-green);
+  color: #1e1e1e;
+}
+
+.mode-value.MULTI {
+  background-color: var(--nova-blue);
+}
+
+.mode-value.SMART {
+  background-color: var(--nova-purple);
+}

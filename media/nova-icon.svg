@@ -1,0 +1,36 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background gradient -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366F1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4F46E5;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="starGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#E0E7FF;stop-opacity:1" />
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background circle -->
+  <circle cx="128" cy="128" r="120" fill="url(#bgGradient)" stroke="#4338CA" stroke-width="4"/>
+
+  <!-- Star/Nova symbol -->
+  <path d="M128 20L148 90L224 98L168 148L184 224L128 180L72 224L88 148L32 98L108 90L128 20Z"
+        fill="url(#starGradient)"
+        filter="url(#glow)"/>
+
+  <!-- Inner star accent -->
+  <path d="M128 50L140 90L184 94L152 122L160 166L128 144L96 166L104 122L72 94L116 90L128 50Z"
+        fill="#A5B4FC"
+        opacity="0.6"/>
+
+  <!-- Center glow -->
+  <circle cx="128" cy="128" r="40" fill="#818CF8" opacity="0.3"/>
+</svg>

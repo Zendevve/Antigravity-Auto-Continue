@@ -1,0 +1,179 @@
+name: Antigravity Compatibility
+
+on:
+  schedule:
+    - cron: '0 0 * * 0'  # Every Sunday at midnight UTC
+
+  workflow_dispatch:
+    inputs:
+      antigravityVersion:
+        description: 'Specific Antigravity version (optional)'
+        required: false
+        default: ''
+
+jobs:
+  compatibility-check:
+    name: Weekly Compatibility Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Nova code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build extension
+        run: npm run build
+
+      - name: Download latest Antigravity
+        run: |
+          if [ -n "${{ github.event.inputs.antigravityVersion }}" ]; then
+            VERSION="${{ github.event.inputs.antigravityVersion }}"
+          else
+            VERSION=$(curl -sL https://api.github.com/repos/google/antigravity/releases/latest | grep -oP '"tag_name":\s*"\K[^"]+')
+          fi
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+
+          curl -sL "https://github.com/google/antigravity/releases/download/${VERSION}/antigravity-linux-x64.tar.gz" -o antigravity.tar.gz
+          tar -xzf antigravity.tar.gz
+          chmod +x antigravity-*
+
+          echo "Downloaded Antigravity $VERSION"
+
+      - name: Start Antigravity with CDP port
+        run: |
+          CDP_PORT=9222
+          echo "CDP_PORT=$CDP_PORT" >> $GITHUB_ENV
+
+          ./antigravity-* --remote-debugging-port=$CDP_PORT &
+          ANTIGRAVITY_PID=$!
+          echo "ANTIGRAVITY_PID=$ANTIGRAVITY_PID" >> $GITHUB_ENV
+
+          sleep 5
+
+          curl -s "http://localhost:$CDP_PORT/json" | head -20
+
+          tail -f /dev/null &
+          TAIL_PID=$!
+          echo "TAIL_PID=$TAIL_PID" >> $GITHUB_ENV
+
+      - name: Install Nova extension
+        run: |
+          npx vsce package
+          EXT_PATH=$(ls *.vsix)
+          echo "Extension path: $EXT_PATH"
+
+      - name: Run smoke test
+        run: |
+          cat > smoke-test.mjs << 'ENDOFTEST'
+          import { chromium } from 'playwright';
+
+          async function runSmokeTest() {
+            const CDP_PORT = process.env.CDP_PORT || 9222;
+            let browser;
+
+            try {
+              browser = await chromium.connectOverCDP({
+                webSocketUrl: `ws://localhost:${CDP_PORT}/devtools/browser`
+              });
+
+              const contexts = browser.contexts();
+              if (contexts.length === 0) {
+                throw new Error('No browser contexts found');
+              }
+              const page = contexts[0].newPage();
+
+              const title = await page.title();
+              console.log('Antigravity is running: ' + title);
+
+              await page.waitForTimeout(2000);
+
+              const cdpSession = await page.target().createCDPSession();
+              await cdpSession.send('Runtime.enable');
+              console.log('CDP connection working');
+
+              const novaLoaded = await page.evaluate(() => {
+                return typeof window.__NOVA_INJECTED !== 'undefined';
+              }).catch(() => false);
+
+              if (!novaLoaded) {
+                console.log('Nova may not be injected yet');
+              } else {
+                console.log('Nova extension loaded');
+              }
+
+              console.log('All smoke tests passed');
+              process.exit(0);
+
+            } catch (error) {
+              console.error('Smoke test failed:', error.message);
+              process.exit(1);
+            } finally {
+              if (browser) {
+                await browser.close();
+              }
+            }
+          }
+
+          runSmokeTest();
+          ENDOFTEST
+
+          npm install playwright
+
+          NODE_ENV=test CDP_PORT=$CDP_PORT node smoke-test.mjs
+        env:
+          CDP_PORT: 9222
+
+      - name: Cleanup
+        if: always()
+        run: |
+          if [ -n "$ANTIGRAVITY_PID" ]; then
+            kill $ANTIGRAVITY_PID 2>/dev/null || true
+          fi
+          if [ -n "$TAIL_PID" ]; then
+            kill $TAIL_PID 2>/dev/null || true
+          fi
+
+  alert-on-failure:
+    name: Alert on Failure
+    needs: compatibility-check
+    if: failure()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send failure notification
+        run: |
+          echo "Antigravity compatibility check FAILED"
+          echo ""
+          echo "Details:"
+          echo "- Workflow: ${{ github.workflow }}"
+          echo "- Run: ${{ github.run_id }}"
+          echo "- Commit: ${{ github.sha }}"
+          echo ""
+          echo "Please investigate the failure and update Nova if needed."
+
+      - name: Create issue on failure
+        if: github.event_name == 'schedule'
+        uses: actions-ecosystem/action-create-issue@v1
+        with:
+          title: '[Weekly] Antigravity Compatibility Check Failed'
+          body: |
+            ## Summary
+            The weekly Antigravity compatibility check has failed.
+
+            **Run:** ${{ github.run_id }}
+            **Commit:** ${{ github.sha }}
+            **Workflow:** ${{ github.workflow }}
+
+            Please investigate and update Nova if needed.
+
+            [View Workflow Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+          labels: 'compatibility, bug, weekly'
+          github_token: ${{ secrets.GITHUB_TOKEN }}

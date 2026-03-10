@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'nonce-__NONCE__'; img-src 'self' data:;">
+  <link href="__STYLES_URI__" rel="stylesheet">
+  <title>Nova Dashboard</title>
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Connection Header -->
+    <div class="connection-header">
+      <div class="connection-status">
+        <span class="connection-dot" id="connection-dot"></span>
+        <span class="connection-text" id="connection-text">Disconnected</span>
+      </div>
+      <div class="connection-info">
+        <span class="port" id="port">Port: --</span>
+        <span class="separator">•</span>
+        <span class="targets" id="targets">Targets: --</span>
+      </div>
+    </div>
+
+    <!-- 2x2 Stat Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">🖱️</div>
+        <div class="stat-value" id="clicks-saved">0</div>
+        <div class="stat-label">Clicks Saved</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⏱️</div>
+        <div class="stat-value" id="time-saved">0s</div>
+        <div class="stat-label">Time Saved</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-value" id="active-targets">0</div>
+        <div class="stat-label">Active Targets</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🛡️</div>
+        <div class="stat-value" id="blocked">0</div>
+        <div class="stat-label">Blocked</div>
+      </div>
+    </div>
+
+    <!-- Loop Alert Banner (Hidden by default) -->
+    <div class="loop-alert hidden" id="loop-alert">
+      <span class="alert-icon">⚠️</span>
+      <span class="alert-message" id="loop-message">Loop detected! Auto-paused.</span>
+      <button class="alert-dismiss" id="dismiss-loop" title="Dismiss">×</button>
+    </div>
+
+    <!-- Quota Gauge -->
+    <div class="quota-section">
+      <div class="quota-header">
+        <span class="quota-title">Quota</span>
+        <span class="quota-value" id="quota-text">0 / 1000</span>
+      </div>
+      <div class="quota-gauge">
+        <svg viewBox="0 0 100 100" class="quota-svg">
+          <!-- Background circle -->
+          <circle
+            cx="50" cy="50" r="40"
+            fill="none"
+            stroke="var(--vscode-editorWidget-background)"
+            stroke-width="8"
+          />
+          <!-- Progress circle -->
+          <circle
+            cx="50" cy="50" r="40"
+            fill="none"
+            stroke="var(--vscode-progressBar-background)"
+            stroke-width="8"
+            stroke-linecap="round"
+            stroke-dasharray="251.2"
+            stroke-dashoffset="251.2"
+            transform="rotate(-90 50 50)"
+            class="quota-progress"
+          />
+        </svg>
+        <div class="quota-percentage" id="quota-percentage">0%</div>
+      </div>
+    </div>
+
+    <!-- Control Buttons -->
+    <div class="control-section">
+      <button class="control-btn primary" id="toggle-btn">
+        <span class="btn-icon">⏸️</span>
+        <span class="btn-text">Enable</span>
+      </button>
+      <button class="control-btn secondary" id="pause-btn" disabled>
+        <span class="btn-icon">⏸️</span>
+        <span class="btn-text">Pause</span>
+      </button>
+    </div>
+
+    <!-- Live Activity Feed -->
+    <div class="activity-section">
+      <div class="section-header">
+        <h3>Activity Feed</h3>
+        <span class="activity-count" id="activity-count">0</span>
+      </div>
+      <div class="activity-feed" id="activity-feed">
+        <div class="activity-empty">No activity yet</div>
+      </div>
+    </div>
+
+    <!-- Safety Stats Section -->
+    <div class="safety-section">
+      <div class="section-header">
+        <h3>Safety Stats</h3>
+      </div>
+      <div class="safety-stats">
+        <div class="safety-stat">
+          <span class="safety-value" id="safety-passed">0</span>
+          <span class="safety-label">Checks Passed</span>
+        </div>
+        <div class="safety-stat">
+          <span class="safety-value" id="safety-failed">0</span>
+          <span class="safety-label">Checks Failed</span>
+        </div>
+        <div class="safety-stat">
+          <span class="safety-value" id="injections-blocked">0</span>
+          <span class="safety-label">Injections Blocked</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode Indicator -->
+    <div class="mode-indicator">
+      <span class="mode-label">Mode:</span>
+      <span class="mode-value" id="mode-value">OFF</span>
+    </div>
+  </div>
+
+  <script nonce="__NONCE__" src="__SCRIPT_URI__"></script>
+</body>
+</html>

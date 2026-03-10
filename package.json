@@ -1,0 +1,288 @@
+{
+  "name": "nova-auto-accept",
+  "version": "1.0.0",
+  "description": "Intelligent Auto-Accept Engine for Google Antigravity IDE",
+  "author": "Nova Team",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Programming Languages",
+    "AI"
+  ],
+  "keywords": [
+    "antigravity",
+    "auto-accept",
+    "auto-approve",
+    "cdp",
+    "chrome-devtools",
+    "agent",
+    "ai-coding",
+    "hands-free"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:nova.toggle",
+    "onCommand:nova.cycleMode",
+    "onCommand:nova.openDashboard",
+    "onCommand:nova.pause",
+    "onCommand:nova.resume",
+    "onView:nova.dashboard"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "nova.toggle",
+        "title": "Nova: Toggle Auto-Accept",
+        "category": "Nova"
+      },
+      {
+        "command": "nova.cycleMode",
+        "title": "Nova: Cycle Mode",
+        "category": "Nova"
+      },
+      {
+        "command": "nova.openDashboard",
+        "title": "Nova: Open Dashboard",
+        "category": "Nova"
+      },
+      {
+        "command": "nova.pause",
+        "title": "Nova: Pause",
+        "category": "Nova"
+      },
+      {
+        "command": "nova.resume",
+        "title": "Nova: Resume",
+        "category": "Nova"
+      },
+      {
+        "command": "nova.addBannedCommand",
+        "title": "Nova: Add Banned Command",
+        "category": "Nova"
+      },
+      {
+        "command": "nova.removeBannedCommand",
+        "title": "Nova: Remove Banned Command",
+        "category": "Nova"
+      },
+      {
+        "command": "nova.runSetupWizard",
+        "title": "Nova: Run Setup Wizard",
+        "category": "Nova"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "nova",
+          "title": "Nova",
+          "icon": "media/nova-sidebar.svg"
+        }
+      ]
+    },
+    "views": {
+      "activitybar": [
+        {
+          "id": "nova.dashboard",
+          "name": "Nova Dashboard",
+          "icon": "media/nova-sidebar.svg",
+          "type": "webview"
+        }
+      ]
+    },
+    "configuration": {
+      "type": "object",
+      "title": "Nova Auto-Accept",
+      "properties": {
+        "nova.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable the Nova auto-accept engine"
+        },
+        "nova.mode": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "prompt",
+            "disabled"
+          ],
+          "description": "Operating mode: auto (accept all), prompt (ask for confirmation), disabled (no auto-accept)"
+        },
+        "nova.cdpPort": {
+          "type": "number",
+          "default": 9222,
+          "description": "Primary CDP (Chrome DevTools Protocol) WebSocket port for target discovery"
+        },
+        "nova.cdpPortFallbacks": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "default": [
+            9222,
+            9223,
+            9224,
+            9225,
+            9226
+          ],
+          "description": "Fallback CDP ports to try if primary port fails"
+        },
+        "nova.bannedCommands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "List of command identifiers that should never be auto-accepted"
+        },
+        "nova.bannedCommandsRegex": {
+          "type": "string",
+          "default": "",
+          "description": "Regular expression pattern to match banned command identifiers"
+        },
+        "nova.requireConfirmationForHighRisk": {
+          "type": "boolean",
+          "default": true,
+          "description": "Require user confirmation for high-risk commands (file deletions, network requests, etc.)"
+        },
+        "nova.blockProductionCommands": {
+          "type": "boolean",
+          "default": true,
+          "description": "Block commands that could affect production environments"
+        },
+        "nova.loopDetection": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable detection of repetitive command patterns (loop detection)"
+        },
+        "nova.loopThreshold": {
+          "type": "number",
+          "default": 3,
+          "description": "Number of repeated commands within the loop window to trigger loop detection"
+        },
+        "nova.loopWindowSeconds": {
+          "type": "number",
+          "default": 30,
+          "description": "Time window (in seconds) for loop detection"
+        },
+        "nova.quotaPauseThreshold": {
+          "type": "number",
+          "default": 100,
+          "description": "Pause auto-accept when monthly command quota reaches this percentage"
+        },
+        "nova.quotaWarnThreshold": {
+          "type": "number",
+          "default": 80,
+          "description": "Warn user when monthly command quota reaches this percentage"
+        },
+        "nova.quotaPollIntervalMs": {
+          "type": "number",
+          "default": 1000,
+          "description": "Interval (in milliseconds) to poll for quota updates"
+        },
+        "nova.heartbeatIntervalMs": {
+          "type": "number",
+          "default": 5000,
+          "description": "Interval (in milliseconds) for CDP connection heartbeat"
+        },
+        "nova.targetDiscoveryIntervalMs": {
+          "type": "number",
+          "default": 2000,
+          "description": "Interval (in milliseconds) to scan for new CDP targets"
+        },
+        "nova.clickCooldownMs": {
+          "type": "number",
+          "default": 500,
+          "description": "Cooldown period (in milliseconds) between auto-accepted clicks"
+        },
+        "nova.globalThrottleMs": {
+          "type": "number",
+          "default": 100,
+          "description": "Global throttle (in milliseconds) for all CDP operations"
+        },
+        "nova.mutationDelayMs": {
+          "type": "number",
+          "default": 50,
+          "description": "Delay (in milliseconds) to wait after detecting DOM mutations"
+        },
+        "nova.pollIntervalMs": {
+          "type": "number",
+          "default": 100,
+          "description": "Interval (in milliseconds) to poll for dialog/button presence"
+        },
+        "nova.showDashboardOnStart": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the Nova dashboard when VS Code starts"
+        },
+        "nova.soundOnBlock": {
+          "type": "boolean",
+          "default": false,
+          "description": "Play a sound when a command is blocked"
+        },
+        "nova.notificationLevel": {
+          "type": "string",
+          "default": "info",
+          "enum": [
+            "none",
+            "error",
+            "warn",
+            "info"
+          ],
+          "description": "Level of notifications to show: none, error, warn, or info"
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "nova.cycleMode",
+        "key": "Ctrl+Alt+Shift+N",
+        "mac": "Cmd+Alt+Shift+N"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "watch": "node esbuild.config.mjs --watch",
+    "build:prod": "NODE_ENV=production node esbuild.config.mjs",
+    "lint": "eslint src --ext .ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "vscode-test-electron",
+    "package": "vsce package",
+    "publish": "vsce publish",
+    "publish:ovsx": "ovsx publish",
+    "release": "vsce publish && ovsx publish"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "@types/ws": "^8.5.10",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "@vscode/test-electron": "^2.3.8",
+    "@vscode/vsce": "^2.22.0",
+    "esbuild": "^0.19.8",
+    "eslint": "^8.55.0",
+    "ovsx": "^0.8.3",
+    "prettier": "^3.1.0",
+    "typescript": "^5.3.2",
+    "vitest": "^1.0.4"
+  },
+  "dependencies": {
+    "ws": "^8.14.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nova-team/nova-auto-accept.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nova-team/nova-auto-accept/issues"
+  },
+  "homepage": "https://github.com/nova-team/nova-auto-accept#readme"
+}
