@@ -211,8 +211,7 @@ export class CommandIntel implements Disposable {
 
     // Add user banned commands to CRITICAL
     const userCriticalPatterns = this.buildUserBannedPatterns(
-      config.bannedCommands,
-      config.bannedCommandsRegex
+      config.bannedCommands
     );
 
     // Merge user patterns with defaults
@@ -228,8 +227,7 @@ export class CommandIntel implements Disposable {
    * Build regex patterns from user banned commands
    */
   private buildUserBannedPatterns(
-    bannedCommands: string[],
-    bannedCommandsRegex: string[]
+    bannedCommands: string[]
   ): RegExp[] {
     const patterns: RegExp[] = [];
 
@@ -276,7 +274,7 @@ export class CommandIntel implements Disposable {
    * Set up listener for configuration changes (hot-reload)
    */
   private setupConfigListener(): void {
-    this.configSubscription = settings.onDidChange((newConfig: NovaConfig) => {
+    this.configSubscription = settings.onDidChange((_newConfig: NovaConfig) => {
       logger.info('[CommandIntel] Configuration changed, reloading patterns');
       this.loadUserConfig();
     });

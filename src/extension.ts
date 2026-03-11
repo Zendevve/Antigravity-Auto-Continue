@@ -134,19 +134,15 @@ export async function activate(context: ExtensionContext): Promise<void> {
 
     // 9. Initialize intelligence (already singletons, but ensure they're ready)
     logger.info('Initializing intelligence modules...');
-    const commandIntelInstance = commandIntel;
-    const loopDetectorInstance = loopDetector;
-    const quotaWatcherInstance = quotaWatcher;
 
     // 10. Wire up event handlers between components
     logger.info('Wiring event handlers...');
     wireEventHandlers(
-      cdpEngine,
       targetManager,
       injectionManager,
-      commandIntelInstance,
-      loopDetectorInstance,
-      quotaWatcherInstance,
+      commandIntel,
+      loopDetector,
+      quotaWatcher,
       statusBarManager,
       dashboardProvider
     );
@@ -196,7 +192,7 @@ async function startNova(): Promise<void> {
     targetManager.startDiscovery();
 
     // Initialize injection manager with dependencies
-    injectionManager.initialize(cdpEngine, targetManager);
+    injectionManager.initialize(targetManager);
 
     // Inject into existing targets
     setTimeout(async () => {
@@ -219,7 +215,6 @@ async function startNova(): Promise<void> {
  * Wire event handlers between all components
  */
 function wireEventHandlers(
-  cdpEngine: CdpEngine,
   targetManager: TargetManager,
   injectionManager: InjectionManager,
   _commandIntel: typeof import('./intelligence/command-intel').commandIntel,
@@ -279,7 +274,7 @@ function wireEventHandlers(
   // ========================================================================
 
   eventDisposables.push(
-    cdpEngine.onEvent((event) => {
+    targetManager.onEvent((event) => {
       handleCdpEvent(event);
     })
   );
@@ -359,12 +354,26 @@ function handleNovaEvent(message: string): void {
 
   // Parse [NOVA] EVENT:CLICKED
   if (message.includes('EVENT:CLICKED')) {
-    // Extract command/button info if present
-    const commandMatch = message.match(/command[:\s]*([^\s]+)/i);
-    const buttonMatch = message.match(/button[:\s]*([^\s]+)/i);
+    let commandText = 'unknown';
+    let buttonText = 'confirm';
 
-    const commandText = commandMatch ? commandMatch[1] : 'unknown';
-    const buttonText = buttonMatch ? buttonMatch[1] : 'confirm';
+    try {
+      // First try JSON format which is robust against spaces in commands
+      const dataStr = message.substring(message.indexOf('EVENT:CLICKED') + 13).trim();
+      if (dataStr.startsWith('{')) {
+        const data = JSON.parse(dataStr);
+        commandText = data.command || commandText;
+        buttonText = data.button || buttonText;
+      } else {
+        // Fallback to legacy regex
+        const commandMatch = message.match(/command[:\s]*([^\s]+)/i);
+        const buttonMatch = message.match(/button[:\s]*([^\s]+)/i);
+        commandText = commandMatch ? commandMatch[1] : 'unknown';
+        buttonText = buttonMatch ? buttonMatch[1] : 'confirm';
+      }
+    } catch (e) {
+      logger.error('Failed to parse CLICKED event data: ' + e);
+    }
 
     // Feed into intelligence modules
     processClick(commandText, buttonText);
@@ -377,8 +386,8 @@ function handleNovaEvent(message: string): void {
     updateDashboardState();
   }
 
-  // Parse blocked events
-  if (message.includes('Blocked')) {
+  // Parse blocked events (case insensitive)
+  if (message.toUpperCase().includes('BLOCKED')) {
     novaState.blockedCount++;
     updateDashboardState();
   }
@@ -482,6 +491,18 @@ function handleConfigChange(newConfig: any): void {
       resumeNova();
     }
   }
+
+  // Update intelligence module configurations
+  loopDetector.updateConfig({
+    loopThreshold: newConfig.loopThreshold,
+    loopWindowSeconds: newConfig.loopWindowSeconds,
+  });
+
+  quotaWatcher.updateConfig({
+    quotaPollIntervalMs: newConfig.quotaPollIntervalMs,
+    quotaWarnThreshold: newConfig.quotaWarnThreshold,
+    quotaPauseThreshold: newConfig.quotaPauseThreshold,
+  });
 }
 
 /**

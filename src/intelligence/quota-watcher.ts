@@ -396,7 +396,7 @@ export class QuotaWatcher {
     const message = `Available: ${status.available}\nUsed: ${status.used}\nRemaining: ${status.percentRemaining.toFixed(1)}%`;
 
     window.showInformationMessage(
-      `Quota Status (${status.percentRemaining.toFixed(1)}% remaining)`,
+      `Quota Status (${status.percentRemaining.toFixed(1)}% remaining)\n\n${message}`,
       'Resume Auto-Accept',
       'Close'
     ).then(selection => {

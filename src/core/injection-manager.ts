@@ -1,5 +1,4 @@
 import { Disposable } from 'vscode';
-import { CdpEngine } from './cdp-engine';
 import { TargetManager, TargetState } from './target-manager';
 import { logger } from '../utils/logger';
 import { settings } from '../config/settings';
@@ -53,202 +52,7 @@ export interface NovaInjectionConfig {
   loopWindowSeconds: number;
 }
 
-/**
- * Nova Injection Script - Template literal that gets injected into Antigravity renderer
- * This script intercepts command execution and provides auto-accept functionality
- */
-const NOVA_INJECT_SCRIPT = `(function() {
-  'use strict';
-
-  // Prevent multiple injections
-  if (window.__NOVA_INJECTED__) {
-    console.log('[NOVA] Already injected, skipping');
-    return;
-  }
-  window.__NOVA_INJECTED__ = true;
-
-  // Configuration from Nova
-  const __NOVA_CONFIG__ = __CONFIG_PLACEHOLDER__;
-
-  // State tracking
-  let __NOVA_CLICK_COUNT__ = 0;
-  let __NOVA_LAST_CLICK_TIME__ = 0;
-  const __NOVA_RECENT_COMMANDS__ = [];
-
-  // Utility functions
-  function shouldBlockCommand(command) {
-    // Check exact banned commands
-    if (__NOVA_CONFIG__.bannedCommands.includes(command)) {
-      return { blocked: true, reason: 'banned command' };
-    }
-
-    // Check regex patterns
-    for (const pattern of __NOVA_CONFIG__.bannedCommandsRegex) {
-      try {
-        const regex = new RegExp(pattern);
-        if (regex.test(command)) {
-          return { blocked: true, reason: 'matches banned pattern: ' + pattern };
-        }
-      } catch (e) {
-        // Invalid regex, skip
-      }
-    }
-
-    return { blocked: false };
-  }
-
-  function checkLoopDetection(command) {
-    if (!__NOVA_CONFIG__.loopDetection) return { blocked: false };
-
-    __NOVA_RECENT_COMMANDS__.push({
-      command,
-      time: Date.now()
-    });
-
-    // Remove old commands outside window
-    const windowMs = __NOVA_CONFIG__.loopWindowSeconds * 1000;
-    const now = Date.now();
-    while (__NOVA_RECENT_COMMANDS__.length > 0 &&
-           now - __NOVA_RECENT_COMMANDS__[0].time > windowMs) {
-      __NOVA_RECENT_COMMANDS__.shift();
-    }
-
-    // Count similar commands
-    const similarCount = __NOVA_RECENT_COMMANDS__.filter(
-      c => c.command === command
-    ).length;
-
-    if (similarCount >= __NOVA_CONFIG__.loopThreshold) {
-      return {
-        blocked: true,
-        reason: 'loop detection: ' + similarCount + ' similar commands in ' +
-                __NOVA_CONFIG__.loopWindowSeconds + 's window'
-      };
-    }
-
-    return { blocked: false };
-  }
-
-  function checkCooldown() {
-    const now = Date.now();
-    const timeSinceLastClick = now - __NOVA_LAST_CLICK_TIME__;
-
-    if (timeSinceLastClick < __NOVA_CONFIG__.clickCooldownMs) {
-      return {
-        blocked: true,
-        reason: 'click cooldown: ' + Math.ceil(
-          (__NOVA_CONFIG__.clickCooldownMs - timeSinceLastClick) / 1000
-        ) + 's remaining'
-      };
-    }
-
-    return { blocked: false };
-  }
-
-  // Auto-accept handler - intercepts confirmation dialogs
-  function handleConfirmation(target) {
-    // Increment click count
-    __NOVA_CLICK_COUNT__++;
-    __NOVA_LAST_CLICK_TIME__ = Date.now();
-
-    // Auto-accept the confirmation
-    if (target && typeof target.accept === 'function') {
-      target.accept();
-      console.log('[NOVA] Auto-accepted confirmation #' + __NOVA_CLICK_COUNT__);
-    }
-  }
-
-  // Find and intercept confirmation dialogs
-  function setupInterception() {
-    // Watch for any confirmation-like UI elements
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        for (const node of mutation.addedNodes) {
-          // Check if this is a confirmation dialog
-          if (node.nodeType === Node.ELEMENT_NODE) {
-            const element = node;
-            const text = element.textContent?.toLowerCase() || '';
-
-            // Look for confirm/accept buttons in dialogs
-            if (text.includes('confirm') || text.includes('proceed') ||
-                text.includes('execute') || text.includes('run')) {
-              // Find and auto-click the accept button
-              const buttons = element.querySelectorAll('button');
-              for (const button of buttons) {
-                const btnText = button.textContent?.toLowerCase() || '';
-                if (btnText.includes('ok') || btnText.includes('yes') ||
-                    btnText.includes('confirm') || btnText.includes('accept') ||
-                    btnText.includes('run') || btnText.includes('execute')) {
-                  // Apply cooldown check first
-                  const cooldownCheck = checkCooldown();
-                  if (cooldownCheck.blocked) {
-                    console.log('[NOVA] Blocked: ' + cooldownCheck.reason);
-                    return;
-                  }
-
-                  // Perform the click
-                  button.click();
-                  console.log('[NOVA] Auto-clicked button: ' + btnText);
-                  return;
-                }
-              }
-            }
-          }
-        }
-      }
-    });
-
-    // Start observing the document body
-    if (document.body) {
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true
-      });
-    }
-
-    // Also check periodically for dialogs that might be already present
-    setInterval(() => {
-      // Check for common confirmation patterns
-      const dialogSelectors = [
-        '[role="dialog"]',
-        '.confirm-dialog',
-        '.confirm-modal',
-        '.confirmation-dialog',
-        '#confirm-dialog',
-        '#confirmation-modal'
-      ];
-
-      for (const selector of dialogSelectors) {
-        const dialog = document.querySelector(selector);
-        if (dialog) {
-          const acceptButtons = dialog.querySelectorAll(
-            'button:not([disabled])'
-          );
-          for (const button of acceptButtons) {
-            const btnText = button.textContent?.toLowerCase() || '';
-            if (btnText.includes('ok') || btnText.includes('yes') ||
-                btnText.includes('confirm') || btnText.includes('accept')) {
-              const cooldownCheck = checkCooldown();
-              if (!cooldownCheck.blocked) {
-                button.click();
-                console.log('[NOVA] Auto-clicked dialog button: ' + btnText);
-              }
-            }
-          }
-        }
-      }
-    }, __NOVA_CONFIG__.pollIntervalMs);
-  }
-
-  // Initialize
-  console.log('[NOVA] Initializing injection with config:', __NOVA_CONFIG__);
-  setupInterception();
-
-  // Report ready state
-  window.__NOVA_READY__ = true;
-  console.log('[NOVA] Injection ready');
-})();
-`;
+import { NOVA_INJECT_SCRIPT } from '../inject/nova-inject';;
 
 /**
  * InjectionManager - Manages script injection into Antigravity renderer processes
@@ -260,9 +64,6 @@ const NOVA_INJECT_SCRIPT = `(function() {
  * - Re-injecting on heartbeat failure or context destruction
  */
 export class InjectionManager implements Disposable {
-  /** Reference to CDP Engine for sending commands */
-  private cdpEngine: CdpEngine | null = null;
-
   /** Reference to Target Manager for target discovery */
   private targetManager: TargetManager | null = null;
 
@@ -290,11 +91,9 @@ export class InjectionManager implements Disposable {
 
   /**
    * Initialize the InjectionManager with required dependencies
-   * @param cdpEngine - CDP Engine instance
    * @param targetManager - Target Manager instance
    */
-  public initialize(cdpEngine: CdpEngine, targetManager: TargetManager): void {
-    this.cdpEngine = cdpEngine;
+  public initialize(targetManager: TargetManager): void {
     this.targetManager = targetManager;
 
     // Set up event listeners
@@ -341,6 +140,15 @@ export class InjectionManager implements Disposable {
       return;
     }
 
+    // Listen for configuration changes to hot-reload injection script
+    this.disposables.push(
+      settings.onDidChange(() => {
+        logger.info('Configuration changed, recompiling and re-injecting script');
+        this.compileScript();
+        this.injectToAllTargets();
+      })
+    );
+
     // Listen for target state changes (heartbeat failures)
     this.heartbeatFailureHandler = (event: { webSocketUrl: string; alive: boolean }) => {
       if (!event.alive) {
@@ -352,15 +160,19 @@ export class InjectionManager implements Disposable {
 
     this.targetManager!.onTargetStateChanged(this.heartbeatFailureHandler);
 
-    // Listen for context destruction from CDP engine
-    if (this.cdpEngine) {
-      this.contextDestroyedHandler = () => {
-        logger.info('Context destroyed, scheduling re-injection');
-        this.scheduleReinjectToDeadTargets(500);
-      };
+    // Listen for context destruction from TargetManager events
+    this.contextDestroyedHandler = () => {
+      logger.info('Context destroyed, scheduling re-injection');
+      this.scheduleReinjectToDeadTargets(500);
+    };
 
-      this.cdpEngine.onContextDestroyed(this.contextDestroyedHandler);
-    }
+    this.targetManager.onEvent((event) => {
+      if (event.method === 'Runtime.executionContextDestroyed') {
+        if (this.contextDestroyedHandler) {
+          this.contextDestroyedHandler();
+        }
+      }
+    });
   }
 
   /**
@@ -368,8 +180,8 @@ export class InjectionManager implements Disposable {
    * @param target - Target state containing WebSocket connection
    */
   public async injectToTarget(target: TargetState): Promise<boolean> {
-    if (!this.cdpEngine) {
-      logger.error('Cannot inject: CDP Engine not initialized');
+    if (!this.targetManager) {
+      logger.error('Cannot inject: TargetManager not initialized');
       return false;
     }
 
@@ -389,8 +201,8 @@ export class InjectionManager implements Disposable {
       // Recompile script in case config changed
       this.compileScript();
 
-      // Execute the script via CDP
-      await this.cdpEngine.sendCommand('Runtime.evaluate', {
+      // Execute the script via CDP using specific target WebSocket
+      await this.targetManager.sendCommand(wsUrl, 'Runtime.evaluate', {
         expression: this.compiledScript,
         returnByValue: false,
         awaitPromise: false,
